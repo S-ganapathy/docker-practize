@@ -1,0 +1,28 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        CACHE_BUST: 1
+    container_name: fine_dine_app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    volumes:
+      - fine_dine_media:/app/media
+      - fine_dine_db:/app/database
+    environment:
+      - DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,0.0.0.0
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: fine_dine_tunnel
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --url http://web:8000
+    depends_on:
+      - web
+
+volumes:
+  fine_dine_media:
+  fine_dine_db:
+  
