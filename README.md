@@ -109,16 +109,28 @@ docker compose logs -f
 docker ps
 ```
 
-When Book Store is added, keep its Compose file and Dockerfile in its own directory:
+Book Store runs as a separate Compose project. Its Docker build fetches the
+current GitHub `main` branch, runs the React frontend and MongoDB-backed API,
+and routes frontend and `/api` traffic through one Cloudflare Quick Tunnel:
 
 ```bash
 cd ~/homelab/docker-practize/book-store
-docker compose config
-docker compose up -d --build
+cp .env.example .env
+# Set unique MONGO_ROOT_PASSWORD and JWT_SECRET values in .env
+docker compose config --quiet
+BOOKSTORE_BUILD_CACHE_BUST="$(date +%s)" docker compose up -d --build
 docker compose ps
+docker compose logs -f cloudflared
 ```
 
-Give each application its own Compose project and unique host port. Fine Dine and Book Store should not share application containers or persistent data unless that is an intentional design choice.
+The Cloudflare URL is printed in the `cloudflared` logs. The Book Store frontend
+and its API share that one URL; MongoDB and the API are not published as host
+ports. MongoDB data persists in its own named volume. See
+[book-store/README.md](./book-store/README.md) for update and data details.
+
+Give each application its own Compose project and unique host port. Fine Dine
+and Book Store should not share application containers or persistent data
+unless that is an intentional design choice.
 
 ## Core Docker Concepts
 
