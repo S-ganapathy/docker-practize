@@ -1,0 +1,19 @@
+server:
+  cacheDir: /home/filebrowser/data/tmp
+  sources:
+    - path: /folder
+      name: Personal Storage
+      config:
+        defaultEnabled: true
+
+http:
+  port: 80
+  trustProxyHeaders: true
+
+auth:
+  tokenExpirationHours: 12
+  methods:
+    password:
+      enabled: true
+      minLength: 8
+      signup: false

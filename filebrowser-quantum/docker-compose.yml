@@ -1,0 +1,19 @@
+services:
+  filebrowser:
+    image: ghcr.io/gtsteffaniak/filebrowser:stable
+    container_name: filebrowser_quantum
+    restart: "no"
+    ports:
+      - "127.0.0.1:8085:80"
+    volumes:
+      - /mnt/d/BrowseFileStorage:/folder
+      - ~/storage-data/filebrowser-quantum/data:/home/filebrowser/data
+      - ./config.yaml:/home/filebrowser/data/config.yaml:ro
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: filebrowser_tunnel
+    restart: "no"
+    command: tunnel --no-autoupdate --url http://filebrowser:80
+    depends_on:
+      - filebrowser

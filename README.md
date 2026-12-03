@@ -3,7 +3,7 @@
 
 Follow this guide to learn Docker, build images, manage containers, orchestrate multiple services, and host multiple independent applications on a single Linux server.
 
-Use Fine Dine and the planned Book Store application as practical examples throughout this documentation. The shared guide lives at `~/homelab/docker-practize/documentation`; each application's Docker files remain in its own project directory.
+Use Fine Dine, Book Store, and File Browser as practical examples throughout this documentation. The shared guide lives at `~/homelab/docker-practize/documentation`; each application's Docker files remain in its own project directory. File Browser demonstrates how a container can access a selected Windows folder through WSL while keeping its own application data outside the Git checkout.
 
 ## Documentation Index
 
@@ -53,6 +53,8 @@ Use Fine Dine and the planned Book Store application as practical examples throu
 ### 07 - Docker Volumes and Persistence
 - Understand container persistence.
 - Create named volumes and bind mounts.
+- Access Windows files from a container through WSL bind mounts.
+- Keep application data in a separate WSL directory.
 - Persist database data.
 - Back up and restore volumes.
 - Protect application data.
@@ -128,9 +130,25 @@ and its API share that one URL; MongoDB and the API are not published as host
 ports. MongoDB data persists in its own named volume. See
 [book-store/README.md](./book-store/README.md) for update and data details.
 
-Give each application its own Compose project and unique host port. Fine Dine
-and Book Store should not share application containers or persistent data
-unless that is an intentional design choice.
+File Browser is a separate Compose project that serves a selected Windows
+folder through a browser. Its app data is kept in `~/storage-data`, outside
+this Git repository:
+
+```bash
+cd ~/homelab/docker-practize/filebrowser-quantum
+docker compose config
+docker compose pull
+docker compose up -d
+docker compose ps
+docker compose logs -f cloudflared
+```
+
+See [filebrowser-quantum/README.md](./filebrowser-quantum/README.md) for the
+Windows-to-WSL path mapping, access and storage details, and security notes.
+
+Give each application its own Compose project and unique host port. Fine Dine,
+Book Store, and File Browser should not share application containers or
+persistent data unless that is an intentional design choice.
 
 ## Core Docker Concepts
 
@@ -161,6 +179,6 @@ Follow the documentation in sequence:
 
 ## Learning Objectives
 
-Complete all documentation sections and practice the commands with Fine Dine first, then apply the multi-project guidance to Book Store.
+Complete all documentation sections and practice the commands with Fine Dine first, then apply the multi-project guidance to Book Store and File Browser.
 
 By the end, build Docker images, deploy applications, manage containers, configure networking, persist data, troubleshoot deployments, and maintain multiple independent applications on a single Linux server.

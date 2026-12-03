@@ -112,7 +112,88 @@ Choose named volumes for database persistence.
 
 Choose bind mounts for application files, configuration files, and uploaded media when appropriate.
 
-## 6. Configure Persistent Storage for Fine Dine
+## 6. Access Windows Files and Keep App Data in WSL
+
+The `filebrowser-quantum` example lets File Browser access a selected Windows
+folder while storing its internal data in a separate WSL directory. Docker
+bind mounts connect host paths to paths inside a container.
+
+In WSL, Windows drives are normally available under `/mnt`. For example:
+
+| Purpose | Host path (WSL) | Windows location | Container path |
+|---|---|---|---|
+| Files managed through File Browser | `/mnt/d/BrowseFileStorage` | `D:\BrowseFileStorage` | `/folder` |
+| File Browser internal data | `/home/ubuntu/storage-data/filebrowser-quantum/data` | WSL filesystem, outside the Git checkout | `/home/filebrowser/data` |
+| File Browser configuration | `~/homelab/docker-practize/filebrowser-quantum/config.yaml` | In the Git checkout | `/home/filebrowser/data/config.yaml` (read-only) |
+
+The relevant Compose configuration is:
+
+```yaml
+services:
+  filebrowser:
+    volumes:
+      - /mnt/d/BrowseFileStorage:/folder
+      - ~/storage-data/filebrowser-quantum/data:/home/filebrowser/data
+      - ./config.yaml:/home/filebrowser/data/config.yaml:ro
+```
+
+Understand these mounts:
+
+- The first is a **bind mount** of a Windows directory, as seen from WSL. File
+  Browser reads and writes the Windows files through `/folder`.
+- The second is a bind mount of a WSL-native directory. It keeps internal app
+  data out of the Git repository and survives container replacement.
+- The third shares the tracked `config.yaml` with the container read-only.
+  Configuration is therefore in Git; the separate data directory does not
+  move the configuration file.
+- These are bind mounts, not Docker-managed named volumes. The host paths
+  determine where their data lives.
+
+Create `D:\BrowseFileStorage` in Windows before starting the service and verify
+that it appears in WSL as `/mnt/d/BrowseFileStorage`. Review the resolved
+paths before starting:
+
+```bash
+cd ~/homelab/docker-practize/filebrowser-quantum
+docker compose config
+```
+
+Compose resolves `~/storage-data/...` to the WSL user's home directory. For
+this deployment, it resolves to `/home/ubuntu/storage-data/filebrowser-quantum/data`,
+separate from `~/homelab/docker-practize`.
+
+The File Browser container can modify files in its mounted Windows folder.
+Only mount folders you are comfortable managing through the web app. The
+Compose configuration also binds the local web port to `127.0.0.1:8085`, but
+the Cloudflare Quick Tunnel makes the app reachable from the public internet.
+Use a strong unique File Browser password, keep sign-up disabled, and do not
+treat a random tunnel URL as access control. Quick Tunnels are temporary and
+not intended to provide a production uptime guarantee.
+
+Back up the Windows folder and the WSL app-data directory separately. Deleting
+or replacing a container does not erase either bind-mounted host directory.
+Never delete the WSL data directory unless you intend to reset the app's
+internal state.
+
+Run Compose from any WSL working directory by supplying the Compose file path:
+
+```bash
+docker compose -f ~/homelab/docker-practize/filebrowser-quantum/docker-compose.yml up -d
+```
+
+This starts File Browser and its Cloudflare tunnel. To start only the local
+File Browser service, omit the tunnel service:
+
+```bash
+docker compose -f ~/homelab/docker-practize/filebrowser-quantum/docker-compose.yml up -d filebrowser
+```
+
+Compose resolves relative paths such as `./config.yaml` from the directory
+containing the Compose file, even when the command is run elsewhere. See the
+[File Browser guide](../filebrowser-quantum/README.md) for status, logs,
+pull/update, tunnel-only, and shutdown commands.
+
+## 7. Configure Persistent Storage for Fine Dine
 
 Update the Fine Dine `docker-compose.yml` file.
 
@@ -149,7 +230,7 @@ volumes:
 
 Adjust the container paths to match the actual Django application configuration.
 
-## 7. Inspect Container Volume Mounts
+## 8. Inspect Container Volume Mounts
 
 Identify the volumes attached to a container.
 
@@ -166,7 +247,7 @@ docker inspect fine-dine-db \
 
 Verify that PostgreSQL uses the expected persistent volume.
 
-## 8. Back Up Docker Volumes
+## 9. Back Up Docker Volumes
 
 Back up the PostgreSQL volume before performing major changes.
 
@@ -202,7 +283,7 @@ ls -lh ~/homelab/backups/fine-dine/
 
 Keep backups outside the container and preferably on separate storage.
 
-## 9. Restore a PostgreSQL Backup
+## 10. Restore a PostgreSQL Backup
 
 Select the backup file you want to restore.
 
@@ -225,7 +306,7 @@ psql -U finedine -d finedine
 
 Run SQL queries to verify the restored tables and records.
 
-## 10. Understand Volume Persistence
+## 11. Understand Volume Persistence
 
 Perform the following test in a non-production environment.
 
@@ -258,7 +339,7 @@ Verify that the database data remains available.
 
 Never use destructive volume removal commands when you need to preserve database data.
 
-## 11. Understand Docker Volume Cleanup
+## 12. Understand Docker Volume Cleanup
 
 Identify unused volumes:
 
@@ -292,7 +373,7 @@ docker compose down -v
 
 Understand that `-v` removes Compose-managed named volumes and attached anonymous volumes.
 
-## 12. Follow Volume Management Best Practices
+## 13. Follow Volume Management Best Practices
 
 - Use named volumes for PostgreSQL and Redis data.
 - Use persistent storage for uploaded Django media.
@@ -305,7 +386,7 @@ Understand that `-v` removes Compose-managed named volumes and attached anonymou
 - Protect backup files with appropriate permissions.
 - Store an additional backup outside the homelab server.
 
-## 13. Practice Exercises
+## 14. Practice Exercises
 
 Complete these exercises to understand Docker persistence.
 
@@ -320,13 +401,14 @@ Complete these exercises to understand Docker persistence.
 9. Restore the database from the backup.
 10. Verify that the restored data matches the original data.
 
-## 14. Learning Outcome
+## 15. Learning Outcome
 
 After completing this section, you should be able to:
 
 - Explain why Docker containers need persistent storage.
 - Create and manage named volumes.
 - Configure bind mounts.
+- Explain the difference between a Windows-folder bind mount and WSL app-data storage.
 - Persist PostgreSQL database files.
 - Persist Django uploaded media.
 - Back up and restore database data.
