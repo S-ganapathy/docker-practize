@@ -5,7 +5,7 @@ services:
       args:
         CACHE_BUST: 1
     container_name: fine_dine_app
-    restart: unless-stopped
+    restart: "no"
     ports:
       - "8000:8000"
     volumes:
@@ -17,7 +17,7 @@ services:
   tunnel:
     image: cloudflare/cloudflared:latest
     container_name: fine_dine_tunnel
-    restart: unless-stopped
+    restart: "no"
     command: tunnel --no-autoupdate --url http://web:8000
     depends_on:
       - web
